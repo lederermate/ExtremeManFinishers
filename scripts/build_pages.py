@@ -5,7 +5,7 @@ Kimenet:
   index.html                          főoldal (egyedi cím/leírás, OG, JSON-LD, évenkénti linkek)
   versenyzo/<id>-<név>/index.html     minden versenyzőnek saját oldal (eredménytáblázat)
   ev/<év>/index.html                  minden évnek saját oldal (teljes eredménylista)
-  sitemap.xml                         az összes oldal a keresőknek
+  sitemap.xml                         sitemap-index a keresőknek (sitemap-oldalak.xml + sitemap-versenyzok.xml)
 
 A statikus tartalom a HTML-ben van (a Google látja); betöltés után az app.js
 ugyanarra az oldalra rajzolja az interaktív nézetet (grafikonok stb.).
@@ -489,13 +489,28 @@ def main() -> None:
     nf = nf.replace("<title>", '<meta name="robots" content="noindex">\n  <title>', 1)
     (ROOT / "404.html").write_text(nf, encoding="utf-8")
 
+    # Sitemap: a sitemap.xml egy index (erre mutat a robots.txt és a Search Console), alatta két rész:
+    #   sitemap-oldalak.xml    a fő oldalak (főoldal, évek, versenyek, rekordok) – kicsi, a Google hamar beolvassa
+    #   sitemap-versenyzok.xml a versenyzői adatlapok
+    # Így a Search Console-ban részenként látszik, mennyi van indexelve.
     today = date.today().isoformat()
-    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    sm += [f"  <url><loc>{esc(u)}</loc><lastmod>{today}</lastmod><priority>{p}</priority></url>" for u, p in urls]
-    sm.append("</urlset>")
-    (ROOT / "sitemap.xml").write_text("\n".join(sm) + "\n", encoding="utf-8")
+    xmlhead = '<?xml version="1.0" encoding="UTF-8"?>'
+    parts = {
+        "sitemap-oldalak.xml": [(u, p) for u, p in urls if "/versenyzo/" not in u],
+        "sitemap-versenyzok.xml": [(u, p) for u, p in urls if "/versenyzo/" in u],
+    }
+    for name, part in parts.items():
+        sm = [xmlhead, '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+        sm += [f"  <url><loc>{esc(u)}</loc><lastmod>{today}</lastmod><priority>{p}</priority></url>" for u, p in part]
+        sm.append("</urlset>")
+        (ROOT / name).write_text("\n".join(sm) + "\n", encoding="utf-8")
+    idx = [xmlhead, '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    idx += [f"  <sitemap><loc>{esc(SITE + name)}</loc><lastmod>{today}</lastmod></sitemap>" for name in parts]
+    idx.append("</sitemapindex>")
+    (ROOT / "sitemap.xml").write_text("\n".join(idx) + "\n", encoding="utf-8")
     print(f"Kész: index.html, {len(years)} év-oldal, {n_core} nagyatádi + {n_side} további versenyző-oldal, "
-          f"{len(RACES)} versenyoldal, {n_rd} átirányítás, sitemap.xml ({len(urls)} URL)")
+          f"{len(RACES)} versenyoldal, {n_rd} átirányítás, sitemap.xml (index: "
+          + ", ".join(f"{n} {len(v)} URL" for n, v in parts.items()) + ")")
 
 
 if __name__ == "__main__":

@@ -193,7 +193,8 @@ Kézi javítás a `data/overrides.json`-ban:
 - H1-ek: a hero H1-e a felirattal együtt kulcsszavas („eXtremeMan Nagyatád · teljes táv Finisherek”),
   az év- és versenyoldalaké is („eXtremeMan Nagyatád eredmények 2026”, „Kaposvár 2015 eXtremeMan 113 Kaposvár”).
 - Meta description legfeljebb ~158 karakter (`fit()`), a további versenyek sorozatonként összevonva.
-- `sitemap.xml` minden oldallal; a `robots.txt` a `lederermate.github.io` repóban van
+- `sitemap.xml` sitemap-index két résszel: `sitemap-oldalak.xml` (fő oldalak: évek, versenyek,
+  rekordok) és `sitemap-versenyzok.xml` (versenyzői adatlapok); a `robots.txt` a `lederermate.github.io` repóban van
   (a domain gyökerében kell lennie).
 - Google Search Console: a `https://lederermate.github.io/ExtremeManFinishers/` címet
   URL-előtagként felvenni, és beküldeni a `sitemap.xml`-t.
